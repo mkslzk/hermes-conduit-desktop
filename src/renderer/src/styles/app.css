@@ -5595,6 +5595,15 @@ code.file-link:hover {
   user-select: none;
 }
 
+/* A link's own picture beside its words (issue 3485): in the line, the text's height, its shape kept. */
+.link-icon {
+  width: 1.25em;
+  height: 1.25em;
+  object-fit: contain;
+  vertical-align: -0.25em;
+  user-select: none;
+}
+
 .link-favicon {
   width: 14px;
   height: 14px;
@@ -6304,6 +6313,36 @@ code.file-link:hover {
   border-radius: 18px;
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
+}
+
+/* A call still running in another chat: where it is, and the way back to it. */
+.call-elsewhere {
+  margin: 0 24px 6px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.call-elsewhere[hidden] {
+  display: none;
+}
+
+.call-elsewhere-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.call-elsewhere .link {
+  margin-left: auto;
 }
 
 .voice-call-status {
@@ -7406,9 +7445,9 @@ button.cap-row-text {
 .agent-cards {
   padding: 4px;
 }
-/* A chat's Kanban tasks (desktop#553): red while one is blocked. */
-.chat-tasks-dock.blocked .plan-toggle strong,
-.chat-tasks-dock.blocked .plan-toggle svg,
+/* A chat's background work (desktop issue 779): red while a Kanban task is blocked (desktop#553). */
+.background-work-dock.blocked .plan-toggle strong,
+.background-work-dock.blocked .plan-toggle svg,
 .chat-task-error {
   color: var(--danger);
 }

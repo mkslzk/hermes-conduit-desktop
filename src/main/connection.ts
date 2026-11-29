@@ -31,6 +31,7 @@ import {
   normalizeBaseUrl,
   passwordLogin,
   readOpenSessionToken,
+  WebappProbeFailed,
   WebappTokenMissing,
   webSocketUrl
 } from './auth'
@@ -710,7 +711,7 @@ export class Connection {
         return true as const
       }, error => {
         // The loopback Webapp's token file is gone: say so, rather than retrying it on every route.
-        if (error instanceof WebappTokenMissing) return error.message
+        if (error instanceof WebappProbeFailed || error instanceof WebappTokenMissing) return error.message
         return error instanceof AuthError && error.signedOut ? t('Hermes signed this computer out. Sign in again.') : true
       })
       .finally(() => {

@@ -1,3 +1,6 @@
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { Connection, type SavedConnection } from '../src/main/connection'
 import type { Fetch } from '../src/main/auth'
@@ -754,7 +757,7 @@ describe('a dashboard signed in through the sign-in window', () => {
   const redirect = (location: string) => new Response(null, { status: 302, headers: { Location: location } })
 
   /** A Hermes behind a login proxy: `passes` says whether the proxy's cookie is still good, `gated` whether Hermes asks for its own session. */
-  function proxied(opts: { gated?: boolean; heldSockets?: boolean; url?: string } = {}) {
+  function proxied(opts: { gated?: boolean; heldSockets?: boolean; url?: string; configStatus?: number } = {}) {
     const state = { passes: true, down: false, token: 'open-1', refused: new Set<string>(), hold: null as PromiseWithResolvers<void> | null }
     const seen: { path: string; headers: Headers }[] = []
     const fetchImpl: Fetch = async (input, init = {}) => {
@@ -764,6 +767,7 @@ describe('a dashboard signed in through the sign-in window', () => {
       // A dial held mid-way, so a test can act while it is still connecting.
       if (state.hold) await state.hold.promise
       if (state.down) return new Response('bad gateway', { status: 502 })
+      if (path === '/api/config' && opts.configStatus) return json({ detail: 'restarting' }, opts.configStatus)
       if (!state.passes || !(headers.get('cookie') ?? '').includes('_proxy=')) return redirect('https://accounts.google.com/login')
       if (state.refused.has(path)) return json({ detail: 'not yours' }, 401)
       if (path === '/api/status') return json({ auth_required: !!opts.gated }, 200, { 'Set-Cookie': '_proxy=renewed; Path=/' })
@@ -984,4 +988,38 @@ describe('a dashboard signed in through the sign-in window', () => {
     const connection = new Connection({ fetch: async () => json({}), store: createHostList(() => {}, { hosts: [], active: null }), createSocket: () => { throw new Error('none') }, onStatus: () => {}, onEvent: () => {} })
     expect(await connection.signIn({ url, method: 'browser' })).toEqual({ ok: false, error: 'Browser sign-in is unavailable.' })
   })
+  it('names a failed Webapp probe, not the token file, on a loopback browser sign-in', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'conduit-webapp-'))
+    mkdirSync(join(home, 'webapp'))
+    writeFileSync(join(home, 'webapp', 'session-token'), 'A'.repeat(43))
+    const previous = process.env.HERMES_HOME
+    process.env.HERMES_HOME = home
+    try {
+      const h = proxied({ url: 'http://127.0.0.1:9121', configStatus: 503 })
+      await h.signIn()
+      await until(() => h.connection.current().phase === 'open')
+      h.state.token = ''
+      await expect(h.connection.http('GET', '/api/x')).rejects.toThrow()
+      expect(h.connection.current()).toMatchObject({ phase: 'failed', error: expect.stringContaining('restarting') })
+    } finally {
+      if (previous === undefined) delete process.env.HERMES_HOME
+      else process.env.HERMES_HOME = previous
+    }
+  })
+
+  it('short-circuits requests once this host is failed', async () => {
+    const h = proxied()
+    await h.signIn()
+    await until(() => h.connection.current().phase === 'open')
+    h.state.passes = false
+    h.sockets[0]!.serverDrops()
+    await until(() => h.connection.current().phase === 'reconnecting')
+    h.timers.at(-1)!()
+    await until(() => h.connection.current().phase === 'failed')
+    const before = h.seen.length
+    await expect(h.connection.http('GET', '/api/x')).rejects.toThrow()
+    expect(h.seen).toHaveLength(before)
+  })
+
 })
+
