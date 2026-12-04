@@ -181,5 +181,24 @@ describe('rowAnsweredHere', () => {
       'furina'
     )
     expect(rowAnsweredHere(approval)).toBe(false)
+    // A batch's summary stands for none of its questions, so one answer does not take the whole row.
+    noteQuestionAnswered('live-1', 'Which day?', Date.now())
+    const [batch] = waitingFromResponse(
+      {
+        waiting: [
+          {
+            id: 'w-batch',
+            kind: 'question',
+            session_ids: ['live-1'],
+            title: 'Release',
+            summary: 'Which day?',
+            questions: 2,
+            at: 10
+          }
+        ]
+      },
+      'furina'
+    )
+    expect(rowAnsweredHere(batch)).toBe(false)
   })
 })
