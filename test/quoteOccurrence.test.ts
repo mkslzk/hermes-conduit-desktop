@@ -118,6 +118,13 @@ describe('several quotes', () => {
     expect(givenBackSource('First line. ::richui{id="ru-0123456789ab"}', [quoted])).toEqual({ source: 'r6', passage: true })
   })
 
+  it("finds the reply for a quote whose middle directive the reply keeps as text (desktop#1903's review)", () => {
+    // A cell's words arrive in the quote without the table: the directive is literal text there, and the reply keeps
+    // it too (KEEPS_TEXT), so the quote as written is what finds it.
+    const replies = [{ key: 'r1', text: '| a | b |\n| - | - |\n| First line. ::richui{id="x"} Second line. | c |' }]
+    expect(givenBackSource('First line. ::richui{id="x"} Second line.', replies)).toEqual({ source: 'r1', passage: true })
+  })
+
   it("counts no showing in a file, page, work link, Desktop card or Pulse line (desktop#1903)", () => {
     const row = document.createElement('div')
     row.innerHTML =
@@ -125,6 +132,7 @@ describe('several quotes', () => {
       '<div class="page-preview"><div class="page-preview-head"><span>No</span></div></div>' +
       '<div class="work-links"><button>No</button></div>' +
       '<span class="desktop-card-wrap"><button>No</button></span>' +
+      '<pre class="page-source">No</pre>' +
       '<span class="pulse-added-line">No</span>' +
       '<p>Nobody minds:</p><ol><li>No</li></ol>'
     const first = passageRange(row, 'No', 0)!

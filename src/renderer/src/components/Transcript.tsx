@@ -1854,9 +1854,17 @@ export function Transcript({
         const replies = latest.current.state.items.filter(i => i.kind === 'assistant')
         // The whole reply, else the one a selected passage came from.
         const quoteWords = withoutDrawnCards(quote)
+        // A directive the reply keeps as text reads as plain words in the quote: try it as written too.
+        const words = quoteWords === quote ? [quote] : [quoteWords, quote]
         const target =
-          replies.find(i => sameQuotedText(withoutDrawnCards(i.text), quoteWords)) ??
-          replies.find(i => holdsPassage(withoutDrawnCards(i.text), quoteWords))
+          words.reduce<typeof replies[number] | undefined>(
+            (found, wanted) => found ?? replies.find(i => sameQuotedText(withoutDrawnCards(i.text), wanted)),
+            undefined
+          ) ??
+          words.reduce<typeof replies[number] | undefined>(
+            (found, wanted) => found ?? replies.find(i => holdsPassage(withoutDrawnCards(i.text), wanted)),
+            undefined
+          )
         if (!target) return undefined
         return () => {
           // As a pin's jump does: the window it opens isn't given back as the reader at the bottom's.

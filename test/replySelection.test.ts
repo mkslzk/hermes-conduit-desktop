@@ -99,6 +99,7 @@ describe('replySelection', () => {
       '<div class="page-preview"><div class="page-preview-head"><span>Page</span><button>Open full screen</button></div></div>' +
       '<div class="work-links"><button>W3</button></div>' +
       '<span class="desktop-card-wrap"><button>A card</button></span>' +
+      '<pre class="page-source">Raw page</pre>' +
       '<p>Second line<br></p>' +
       '<p>Third line<span class="pulse-added-line">Added to Pulse.</span></p>' +
       '<table><tr><th>Thu</th><th>9</th></tr><tr><td>Mon</td><td>3</td></tr></table>' +
@@ -110,7 +111,7 @@ describe('replySelection', () => {
       key: 'r1',
       text: 'First line\n\nSecond line\n\nThird line\n\nThu\t9\nMon\t3'
     })
-    for (const selector of ['.file-card span', '.page-preview-head span', '.work-links button', '.desktop-card-wrap button', '.pulse-added-line']) {
+    for (const selector of ['.file-card span', '.page-preview-head span', '.work-links button', '.desktop-card-wrap button', '.page-source', '.pulse-added-line']) {
       const node = document.querySelector(selector)!.firstChild as Text
       select(node, 0, node, node.length)
       expect(replySelection()).toBeNull()
@@ -129,5 +130,15 @@ describe('replySelection', () => {
     const time = document.querySelector('.time')!.firstChild as Text
     select(before, 0, time, time.length)
     expect(replySelection()).toEqual({ key: 'r1', text: 'Before\n\na\n\n\n\nb\n\nAfter' })
+  })
+
+  it("keeps a tab for an empty or whitespace-only cell in a table row (desktop#1903's review)", () => {
+    document.body.innerHTML =
+      '<div class="assistant" data-key="r1"><table><tr><td>a</td><td></td><td>c</td></tr><tr><td>d</td><td> </td><td>f</td></tr></table>' +
+      '<div class="reply-foot"><span class="time">14:32</span></div></div>'
+    const first = document.querySelector('td')!.firstChild as Text
+    const time = document.querySelector('.time')!.firstChild as Text
+    select(first, 0, time, time.length)
+    expect(replySelection()).toEqual({ key: 'r1', text: 'a\t\tc\nd\t\tf' })
   })
 })

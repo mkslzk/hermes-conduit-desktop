@@ -315,15 +315,22 @@ export function givenBackSource(
   replies: readonly { key: string; text: string }[]
 ): { source: string; passage: boolean; at?: number } | null {
   const quote = withoutDrawnCards(text)
-  for (let i = replies.length - 1; i >= 0; i--) {
-    if (sameQuotedText(withoutDrawnCards(replies[i]!.text), quote)) return { source: replies[i]!.key, passage: false }
+  // A directive the reply keeps as text (a quote, a table cell, a link's label) reads as plain words in the quote,
+  // where nothing says it was kept: try the quote as written as well before giving up (desktop#1903's review).
+  const quotes = quote === text ? [quote] : [quote, text]
+  for (const wanted of quotes) {
+    for (let i = replies.length - 1; i >= 0; i--) {
+      if (sameQuotedText(withoutDrawnCards(replies[i]!.text), wanted)) return { source: replies[i]!.key, passage: false }
+    }
   }
-  for (let i = replies.length - 1; i >= 0; i--) {
-    const reply = withoutDrawnCards(replies[i]!.text)
-    if (!holdsPassage(reply, quote)) continue
-    // A short one is found as a whole line: marked there, not where its letters start a longer word earlier.
-    const at = wholeLineShowing(reply, quote)
-    return at === undefined ? { source: replies[i]!.key, passage: true } : { source: replies[i]!.key, passage: true, at }
+  for (const wanted of quotes) {
+    for (let i = replies.length - 1; i >= 0; i--) {
+      const reply = withoutDrawnCards(replies[i]!.text)
+      if (!holdsPassage(reply, wanted)) continue
+      // A short one is found as a whole line: marked there, not where its letters start a longer word earlier.
+      const at = wholeLineShowing(reply, wanted)
+      return at === undefined ? { source: replies[i]!.key, passage: true } : { source: replies[i]!.key, passage: true, at }
+    }
   }
   return null
 }

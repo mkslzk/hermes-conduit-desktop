@@ -7,7 +7,7 @@
  * review), and a selection reaching into them keeps only the reply's words (replySelection).
  */
 export const NOT_REPLY_TEXT =
-  '.reply-head, .reply-foot, .message-actions, .message-menu, .read-problem, .followed-up, .file-type, .shown, .shown-next, .reaction-chips, .sr-only, .file-card, .page-preview, .work-links, .desktop-card-wrap, .pulse-added-line'
+  '.reply-head, .reply-foot, .message-actions, .message-menu, .read-problem, .followed-up, .file-type, .shown, .shown-next, .reaction-chips, .sr-only, .file-card, .page-preview, .page-source, .work-links, .desktop-card-wrap, .pulse-added-line'
 
 /** A reply's drawn characters, whitespace aside, each with the text node and offset it stands at. */
 function drawnChars(root: HTMLElement): { chars: string; at: { node: Text; offset: number }[] } {

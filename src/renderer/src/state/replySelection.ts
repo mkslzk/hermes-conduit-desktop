@@ -50,6 +50,21 @@ function wordsOf(range: Range): string {
   // Newlines at the end of `out` that came from a `<br>` or a block join, not from the text itself: only those are
   // held to a paragraph's two at a join, so a code block's own blank lines stay (desktop#1903's review).
   let breaks = 0
+  const keep = (here: Element | null | undefined) => {
+    if (!out || block === undefined || here === block) return
+    const cells = block && here && CELLS.has(block.tagName) && CELLS.has(here.tagName) && block.closest('tr') === here.closest('tr')
+    if (cells) {
+      out += '\t'
+      breaks = 0
+    } else if (block?.tagName === 'P' || here?.tagName === 'P') {
+      // A paragraph-ending `<br>` already put one newline there: the paragraph gap stays two newlines, not three.
+      out += '\n'.repeat(Math.max(0, 2 - breaks))
+      breaks = 2
+    } else {
+      out += '\n'
+      breaks += 1
+    }
+  }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
     acceptNode: node =>
       node instanceof Element && node.matches(NOT_REPLY_TEXT)
@@ -63,6 +78,10 @@ function wordsOf(range: Range): string {
       if (node.tagName === 'BR') {
         out += '\n'
         breaks += 1
+      } else if (CELLS.has(node.tagName)) {
+        // A cell's own boundary carries its tab: an empty cell has no text node of its own (desktop#1903's review).
+        keep(node)
+        block = node
       }
       continue
     }
@@ -71,19 +90,8 @@ function wordsOf(range: Range): string {
     const end = text === range.endContainer ? range.endOffset : text.data.length
     const piece = text.data.slice(begin, end)
     const here = text.parentElement?.closest(BLOCKS)
-    if (!piece || (!piece.trim() && here !== block)) continue
-    if (out && block !== undefined && here !== block) {
-      const cells = block && here && CELLS.has(block.tagName) && CELLS.has(here.tagName) && block.closest('tr') === here.closest('tr')
-      if (cells) out += '\t'
-      else if (block?.tagName === 'P' || here?.tagName === 'P') {
-        // A paragraph-ending `<br>` already put one newline there: the paragraph gap stays two newlines, not three.
-        out += '\n'.repeat(Math.max(0, 2 - breaks))
-        breaks = 2
-      } else {
-        out += '\n'
-        breaks += 1
-      }
-    }
+    if (!piece || (!piece.trim() && (here !== block || (here && CELLS.has(here.tagName))))) continue
+    keep(here)
     block = here
     out += piece
     breaks = 0
