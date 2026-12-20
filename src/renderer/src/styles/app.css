@@ -10013,6 +10013,16 @@ button.cap-row-text {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A long connector tool name would wrap onto a second line at narrow widths and make the 18px/34px
+   estimate short again; the name stays on one line too, with the full name on hover (its title)
+   and as the switch's label. */
+.app-tool-row .cap-row-text > strong {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .cap-badge {
   font-size: 11px;
   padding: 1px 7px;

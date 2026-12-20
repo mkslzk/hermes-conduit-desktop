@@ -36,7 +36,7 @@ const syntheticTools = () =>
     tools: [
       ...Array.from({ length: 160 }, (_, i) => ({
         slug: `SUPABASE_TOOL_${String(i + 1).padStart(3, '0')}`,
-        name: `Supabase tool ${i + 1}`,
+        name: i === 0 ? 'Create a new issue in a GitHub repository' : `Supabase tool ${i + 1}`,
         description: i % 3 === 0 ? `Reads rows from table ${i + 1}` : '',
         facet: i % 5 === 0 ? 'write' : i % 11 === 0 ? 'destructive' : 'read',
         hints: []
@@ -157,6 +157,22 @@ describe("an app's tool list with 150+ tools (content-visibility laziness)", () 
     expect(clamp).toMatch(/overflow:\s*hidden/)
     expect(clamp).toMatch(/text-overflow:\s*ellipsis/)
     expect(css.indexOf('.app-tool-row .cap-row-text > .meta')).toBeGreaterThan(css.indexOf('.pset .meta {'))
+  })
+
+  it('keeps a long tool name on one line too, so the estimate holds at narrow widths', () => {
+    const css = readFileSync(join(__dirname, '../src/renderer/src/styles/app.css'), 'utf8')
+    const clamp = /\.app-tool-row \.cap-row-text > strong\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(clamp).toMatch(/white-space:\s*nowrap/)
+    expect(clamp).toMatch(/overflow:\s*hidden/)
+    expect(clamp).toMatch(/text-overflow:\s*ellipsis/)
+  })
+
+  it('keeps the full long name reachable on hover and as the switch label', async () => {
+    await mount(fakeApps(vi.fn(async () => {})))
+    const name = host.querySelector('.app-tool-row .cap-row-text > strong')!
+    expect(name.textContent).toBe('Create a new issue in a GitHub repository')
+    expect(name.getAttribute('title')).toBe('Create a new issue in a GitHub repository')
+    expect(host.querySelector('input[aria-label="Create a new issue in a GitHub repository"]')).not.toBeNull()
   })
 
   it('puts the description in the .meta element the taller-size rule names, and not on a one-line row', async () => {
