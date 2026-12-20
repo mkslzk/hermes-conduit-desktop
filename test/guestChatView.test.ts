@@ -146,6 +146,27 @@ describe('guest chat', () => {
     } finally { unmount(); page.mockRestore(); timer.mockRestore() }
   })
 
+  it("another guest's same words never stand in for a running turn's own message", async () => {
+    const ana = { id: 10, role: 'user', text: 'Yes', at: 100, author: { kind: 'guest' as const, id: 'g_ana', name: 'Ana' }, truncated: false }
+    const page = vi.spyOn(window.conduit.guest, 'page')
+      .mockResolvedValueOnce({ ok: true, value: { messages: [ana], more: true } })
+      .mockResolvedValueOnce({ ok: true, value: { messages: [{ id: 11, role: 'user', text: 'Newer', at: 200, author: null, truncated: false }], more: true } })
+    const timer = vi.spyOn(globalThis, 'setInterval')
+    const { host, unmount } = await mount('c_shared', undefined, true)
+    try {
+      const tick = timer.mock.calls.find((call) => call[1] === 30_000)![0] as () => void
+      const snapshot = { turn: 't_mine', text: '', tools: [], prompts: [], openPrompt: null, lastContiguous: 0, state: { kind: 'arriving' } }
+      await act(async () => turnListeners.forEach((l) => l({ owner: 'i_eric', chat: 'c_shared', bot: 'furina', text: 'Yes', sentAt: 100, retryOf: null, gone: false, snapshot })))
+      await settle()
+      // Ana's row is the only page row with these words; the turn keeps its own words at its position.
+      expect(host.textContent?.match(/Yes/g)).toHaveLength(2)
+      await act(async () => { tick() })
+      await settle()
+      // Ana's row moved into retained history; it still must not stand in for the turn's message.
+      expect(host.textContent?.match(/Yes/g)).toHaveLength(2)
+    } finally { unmount(); page.mockRestore(); timer.mockRestore() }
+  })
+
   it('a refused message goes back in the box, with why', async () => {
     const { host, unmount } = await mount('c_1')
     const area = host.querySelector('textarea')!

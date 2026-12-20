@@ -152,6 +152,22 @@ export function authorName(message: GuestMessageRow, owner: GuestOwner): string 
   return author.id !== null && author.id === owner.guestId ? t('You') : author.name
 }
 
+/**
+ * The texts of the user rows this computer wrote. A row without an author line, or with an author
+ * id the page could not resolve, still counts (an older owner cannot name the author); the owner's
+ * rows and another guest's rows do not, so their "Yes" never stands in for this computer's turn.
+ */
+export function ownUserTexts(messages: GuestMessageRow[], guestId: string | null): string[] {
+  return messages.filter((message) => {
+    if (message.role !== 'user') return false
+    const author = message.author
+    if (!author) return true
+    if (author.kind !== 'guest') return false
+    if (author.id === null || guestId === null) return true
+    return author.id === guestId
+  }).map((message) => message.text)
+}
+
 export function revokedTitle(notice: GuestRevokedNotice): string {
   const owner = ownerLabel(notice.ownerName)
   if (notice.bots.length === 1) return t('{owner} stopped sharing {bot}', { owner, bot: notice.bots[0]! })

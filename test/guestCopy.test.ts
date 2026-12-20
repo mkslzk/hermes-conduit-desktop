@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { GuestTurnSnapshot, GuestTurnState } from '../src/shared/guestTranscript'
-import type { GuestTurnRow } from '../src/shared/guestTypes'
+import type { GuestMessageRow, GuestTurnRow } from '../src/shared/guestTypes'
 import {
-  authorName, chatTurns, guestRoute, joinErrorMessage, MOMENT_AFTER_MS, offersAlways, ownerLabel, replyView, requestErrorMessage, resetGuestFailed,
+  authorName, chatTurns, guestRoute, joinErrorMessage, MOMENT_AFTER_MS, offersAlways, ownUserTexts, ownerLabel, replyView, requestErrorMessage, resetGuestFailed,
   resetGuestLabel, resetGuestNote, resetGuestTitle, retryToolLines, revokedTitle, sharingTitle, startedBy,
 } from '../src/renderer/src/state/guestCopy'
 
@@ -106,6 +106,22 @@ describe('guest copy', () => {
     expect(authorName({ ...message, author: { kind: 'guest', id: 'g_mei', name: 'Mei' } }, owner)).toBe('You')
     expect(authorName({ ...message, author: { kind: 'guest', id: 'g_ana', name: 'Ana' } }, owner)).toBe('Ana')
     expect(authorName({ ...message, author: { kind: 'owner' } }, owner)).toBe('Eric')
+  })
+
+  it("only this computer's own user rows count for a turn's words", () => {
+    const row = (id: number, text: string, author: GuestMessageRow['author']): GuestMessageRow =>
+      ({ id, role: 'user', text, at: id, author, truncated: false })
+    const rows: GuestMessageRow[] = [
+      row(1, 'Mine', { kind: 'guest', id: 'g_mei', name: 'Mei' }),
+      row(2, 'Ana', { kind: 'guest', id: 'g_ana', name: 'Ana' }),
+      row(3, 'Owner', { kind: 'owner' }),
+      row(4, 'Old', null),
+      row(5, 'Unknown', { kind: 'guest', id: null, name: 'Someone' }),
+      { id: 6, role: 'assistant', text: 'Reply', at: 6, author: null, truncated: false }
+    ]
+    expect(ownUserTexts(rows, 'g_mei')).toEqual(['Mine', 'Old', 'Unknown'])
+    // Without a guest id the page cannot tell rows apart; keep the old author-blind answer.
+    expect(ownUserTexts(rows, null)).toEqual(['Mine', 'Ana', 'Old', 'Unknown'])
   })
 
   it('revoked copy for one and many bots', () => {
