@@ -9697,6 +9697,12 @@ a.code-link code {
   font-size: 12px;
 }
 
+/* What it could still take on isn't work: no fill. */
+.work-chip.work-free {
+  background: none;
+  font-weight: 600;
+}
+
 .work-chip.tone-needs strong {
   color: var(--warning);
 }
@@ -17270,7 +17276,7 @@ button.ghost[aria-disabled='true'] {
   color: var(--text);
 }
 
-/* The bot's work, while its tab isn't showing: needs you orange, ready green, working blue. */
+/* The bot's work, while its tab isn't showing: needs you orange, ready green, working blue, waiting grey. */
 .chat-head-dot {
   position: absolute;
   top: 7px;
@@ -17287,6 +17293,11 @@ button.ghost[aria-disabled='true'] {
 
 .chat-head-dot.working {
   background: var(--working);
+}
+
+.chat-head-dot.waiting {
+  background: var(--text);
+  opacity: 0.45;
 }
 
 /* The side panel floats: one rounded surface with a gap around it, no line. */
@@ -17357,6 +17368,11 @@ button.ghost[aria-disabled='true'] {
 .panel-tab-count.working {
   background: var(--working);
   color: #0b0d12;
+}
+
+.panel-tab-count.waiting {
+  background: var(--line-strong);
+  color: var(--text);
 }
 
 /* Under the tabs, the panel's own line is quieter: its tab already names it. */
