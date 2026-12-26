@@ -1544,6 +1544,24 @@ describe('Needs you requests', () => {
       expect(ids()).toEqual([])
       expect(h.requests.at(-1)).toEqual([])
     })
+
+    it('keeps one session.events.since in flight per chat: a turn’s tool and message ends share it (desktop#2586)', async () => {
+      const { socket } = await standalone()
+      const rechecks = () => sentFrames(socket).filter(f => f.method === 'session.events.since')
+      socket.serverSends(asked('srq-47'))
+      await tick()
+      socket.serverSends(says('tool.complete', 'live-1', 10))
+      socket.serverSends(says('message.complete', 'live-1', 11))
+      await tick()
+      expect(rechecks()).toHaveLength(1)
+      const stillOpen = { id: 'srq-47', method: 'clarify', params: { session_id: 'live-1', question: 'Which?' } }
+      socket.serverSends({ jsonrpc: '2.0', id: rechecks()[0]!.id, result: { events: [], open_requests: [stillOpen] } })
+      await tick()
+      // Its answer settled: the next end asks again.
+      socket.serverSends(says('tool.complete', 'live-1', 12))
+      await tick()
+      expect(rechecks()).toHaveLength(2)
+    })
   })
 
   it('forgets requests when the socket drops for a retry, so the next one replays only what is open', async () => {
