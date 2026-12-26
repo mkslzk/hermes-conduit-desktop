@@ -319,8 +319,11 @@ export class Connection {
   private cursors = new ReplayCursors()
   /** The chats a client's socket has resumed: a resume of one of them sends no reconnect replay. */
   private resumedOn = new WeakMap<JsonRpcGatewayClient, Set<string>>()
-  /** The chats a socket is asking `session.events.since` for: one recheck in flight per chat (desktop#2586). */
-  private rechecking = new WeakMap<JsonRpcGatewayClient, Set<string>>()
+  /**
+   * The chats a socket is asking `session.events.since` for: one recheck in flight per chat, and the newest end
+   * that arrived while it was on its way, for one follow-up once it settles (desktop#2586).
+   */
+  private rechecking = new WeakMap<JsonRpcGatewayClient, Map<string, { follow: boolean; again?: number | undefined }>>()
   /** The chats held only because their replay went out, until a resume of them lands. */
   private heldByReplay = new WeakMap<JsonRpcGatewayClient, Set<string>>()
   /**
@@ -480,25 +483,44 @@ export class Connection {
    * so its card would stay counted until the chat is opened again. The tool that asked ends, or its turn does, once it's
    * answered: only then, and only for a chat with a card kept here, Hermes is asked which requests are still open
    * (`session.events.since`, which always lists them). A failed read changes nothing. One request at a time per
-   * chat: a long turn's tool and message ends share the answer already on its way (desktop#2586 leftovers).
+   * chat: an end that arrives while one is on its way is not lost, it asks one more after it settles (whether it
+   * answered or failed), with the newest cursor, because the answer on its way may predate that end (desktop#2586).
    */
   private recheckRequests(client: JsonRpcGatewayClient, sessionId: string, seq: number | undefined): void {
     if (![...this.pending.values()].some(w => !w.prompt && w.entry.sessionId === sessionId)) return
-    const kept = this.rechecking.get(client)
-    if (kept?.has(sessionId)) return
-    const active = kept ?? new Set<string>()
-    if (!kept) this.rechecking.set(client, active)
-    active.add(sessionId)
-    const done = () => active.delete(sessionId)
-    const askedAt = Date.now()
-    void client.request<{ open_requests?: unknown } | null>('session.events.since', { session_id: sessionId, last_seen: seq ?? Number.MAX_SAFE_INTEGER }, REPLAY_TIMEOUT_MS).then(
-      result => {
-        done()
-        if (this.client !== client) return
-        if (this.reconcileOpenRequests(result?.open_requests, new Set([sessionId]), askedAt)) this.deps.onRequests?.(this.requests())
-      },
-      () => done()
-    )
+    let kept = this.rechecking.get(client)
+    if (!kept) {
+      kept = new Map()
+      this.rechecking.set(client, kept)
+    }
+    const running = kept.get(sessionId)
+    if (running) {
+      running.follow = true
+      running.again = seq
+      return
+    }
+    const state = { follow: false, again: seq }
+    kept.set(sessionId, state)
+    const read = (lastSeq: number | undefined): void => {
+      const askedAt = Date.now()
+      const settle = (): void => {
+        // One follow-up for every end that came while this read was on its way: its answer may be older than that end.
+        if (this.client !== client || !state.follow) {
+          kept.delete(sessionId)
+          return
+        }
+        state.follow = false
+        read(state.again)
+      }
+      void client.request<{ open_requests?: unknown } | null>('session.events.since', { session_id: sessionId, last_seen: lastSeq ?? Number.MAX_SAFE_INTEGER }, REPLAY_TIMEOUT_MS).then(
+        result => {
+          if (this.client === client && this.reconcileOpenRequests(result?.open_requests, new Set([sessionId]), askedAt)) this.deps.onRequests?.(this.requests())
+          settle()
+        },
+        () => settle()
+      )
+    }
+    read(seq)
   }
 
   dropRequest(id: string): void {

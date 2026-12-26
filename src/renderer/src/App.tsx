@@ -2461,12 +2461,14 @@ function Shell({
       // An ask waiting for this chat (Wrap Up) needs it here: a window can't take it, as it can't take a draft (#621).
       const waits = pendingAsks.current.some(a => sameAsk(a, row.id, row.profile))
       // A Bot Chat picked by an older id (Hermes compacted it) is still the bot's own: its title names it (desktop#2586).
+      // It is shown by its bot's name, as one opened from the Bots list is (desktop#2586 review).
       const botChat = isBotChatTitle(row.title)
-      const target = { id: row.id, profile: row.profile, title: row.title, ...(botChat ? { botChat: true } : {}) }
+      const bot = botChat ? roster.bots?.find(b => sameBotProfile(b.name, row.profile)) : undefined
+      const target = { id: row.id, profile: row.profile, title: bot?.title ?? row.title, ...(botChat ? { botChat: true } : {}) }
       if (chatWindowIds.includes(row.id) && !waits) void window.conduit.openChatWindow(target)
       else setSelected(target)
     },
-    [chatWindowIds]
+    [chatWindowIds, roster.bots, sameBotProfile]
   )
   // Opening the pane's chat in the chat's column, or a chat of another profile, closes it.
   useEffect(() => {

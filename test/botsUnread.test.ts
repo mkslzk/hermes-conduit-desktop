@@ -135,6 +135,8 @@ describe("the bots list's unread dots (hermes-conduit issue 4349)", () => {
   it('wires the title check into the list pick and the chat window, and the host into the app’s lookup', () => {
     const app = readFileSync(join(__dirname, '../src/renderer/src/App.tsx'), 'utf8')
     expect(app).toContain('const botChat = isBotChatTitle(row.title)')
+    // A Bot Chat picked from the list is shown by its bot's name, as one opened from the Bots list is (desktop#2586 review).
+    expect(app).toContain('title: bot?.title ?? row.title')
     expect(app).toContain('useShownBot(roster.bots, selected, seenHost)')
     const screen = readFileSync(join(__dirname, '../src/renderer/src/components/ChatScreen.tsx'), 'utf8')
     expect(screen).toContain('isBotChatTitle(request.title)')
