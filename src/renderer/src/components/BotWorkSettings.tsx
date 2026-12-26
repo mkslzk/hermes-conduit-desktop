@@ -277,7 +277,8 @@ function WorkSettingsForm({ bot, botName, providers, host: pageHost, opensHelper
               </Select>
             </div>
             <p className="meta">
-              {t('When this many are running, {bot} waits for one to finish or sends new work to one that’s already on it.', { bot: botName })}
+              {t('When this many are running, {bot} waits for one to finish or sends new work to one that’s already on it.', { bot: botName })}{' '}
+              {t('One waiting on its own background job counts too, since it carries on by itself.')}
             </p>
           </>
         ) : null}
@@ -297,7 +298,7 @@ function WorkSettingsForm({ bot, botName, providers, host: pageHost, opensHelper
           </label>
           <p className="meta">
             {t(
-              'You talk to each workstream directly, and workstreams tell each other what matters, so {bot} has less to pass on. TestFlight builds of Conduit on iPhone turn this on. Work that’s already running carries on either way.',
+              'You talk to each workstream directly, and workstreams tell each other what matters, so {bot} has less to pass on. Conduit turns this on unless you turn it off here. Work that’s already running carries on either way.',
               { bot: botName }
             )}
           </p>
